@@ -19,6 +19,17 @@ indicators:
   rsi_period: 14          # RSI period
   atr_period: 14          # ATR period
 
+signal_params:
+  trend_lookback: 5           # Number of candles SMA fast must be above SMA slow for bullish regime
+  sma_fast_window: 44         # Fast SMA window (redundant with indicators, but explicit for signal logic)
+  sma_slow_window: 200        # Slow SMA window (same as above)
+  rsi_period: 14              # RSI period (redundant with indicators, but explicit for signal logic)
+  rsi_overbought: 75          # RSI threshold for overbought (sell entry)
+  rsi_oversold: 25            # RSI threshold for oversold (future use)
+  min_bars_since_crossover: 5 # Min bars since SMA crossover for trend confirmation
+  trend_slope_window: 3        # Bars to check for fast SMA slope (trend affirmation)
+  pullback_window: 5           # Number of bars to check for pullback before entry
+
 signals:
   min_bars_since_crossover: 10  # Min bars since SMA crossover for trend confirmation
   trend_slope_window: 3        # Bars to check for fast SMA slope (trend affirmation)
@@ -30,7 +41,7 @@ backtest:
   trailing_atr_mode: fixed # fixed or dynamic (ATR at entry or at each bar)
   ratcheting_stop: false   # true = trailing/ratcheting stop, false = static stop
   capital_fraction_per_trade: 1.0
-  stop_target_strategy: all # Options: atr, hybrid, swing, all
+  stop_target_strategy: hybrid # Options: atr, hybrid, swing, all
   # atr: ATR-based stop/target (with/without trailing)
   # hybrid: No trailing until target/stop is reached, then target becomes stop and trailing begins
   # swing: Use most recent swing high/low as stop

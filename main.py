@@ -121,7 +121,15 @@ def main():
         # Trend logic
         df_ticker['Trend'] = detect_trend_with_lookback(df_ticker, f'SMA{str(sma_fast)}', f'SMA{str(sma_slow)}', lookback=lookback, slope_window=trend_slope_window)
         # Signal generation
-        df_ticker = generate_signals(df_ticker, trend_col='Trend', sma44_col=f'SMA{str(sma_fast)}')
+        signal_params = config.get('signal_params', {})
+        df_ticker = generate_signals(
+            df_ticker,
+            params=signal_params,
+            trend_col='Trend',
+            sma_fast_col=f'SMA{str(sma_fast)}',
+            sma_slow_col=f'SMA{str(sma_slow)}',
+            rsi_col=f'RSI{str(rsi_period)}'
+        )
 
         if mode == 'backtest':
             print(f"Running backtest for {ticker}...")

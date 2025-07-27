@@ -33,27 +33,67 @@ def detect_trend_with_lookback(df: pd.DataFrame, sma_fast_col: str, sma_slow_col
             trend[i] = None
     return trend
 
-def generate_signals(df: pd.DataFrame, trend_col: str = 'Trend', sma44_col: str = 'SMA44') -> pd.DataFrame:
+def generate_signals(
+    df: pd.DataFrame,
+    params: dict,
+    trend_col: str = 'Trend',
+    sma_fast_col: str = 'SMA44',
+    sma_slow_col: str = 'SMA200',
+    rsi_col: str = 'RSI',
+) -> pd.DataFrame:
     """
     Adds a 'Signal' column to the DataFrame with values:
-    'BUY', 'SELL', or None based on trend, candle color, and SMA44 within high/low.
+    'BUY', 'SELL', or None based on composite entry logic.
+    All numeric thresholds are read from params.
     """
+    trend_lookback = params.get('trend_lookback', 5)
+    sma_fast_window = params.get('sma_fast_window', 44)
+    sma_slow_window = params.get('sma_slow_window', 200)
+    rsi_overbought = params.get('rsi_overbought', 75)
+    min_bars_since_crossover = params.get('min_bars_since_crossover', 10)
+    trend_slope_window = params.get('trend_slope_window', 3)
+
     signals = []
+    df = df.reset_index(drop=True)  # Ensure integer index for safe iloc
+    pullback_window = params.get('pullback_window', 3)
     for i, row in df.iterrows():
         trend = row.get(trend_col)
         open_ = row['Open']
         close = row['Close']
         high = row['High']
         low = row['Low']
-        sma44 = row[sma44_col]
-        # BUY: bullish, green candle, SMA44 between high/low
-        if trend == 'bullish' and close > open_ and low <= sma44 <= high:
+        sma_fast = row[sma_fast_col]
+        sma_slow = row[sma_slow_col]
+        rsi = row.get(rsi_col, None)
+
+        # --- BUY ENTRY LOGIC ---
+        # 1. Bullish regime, price above SMA fast, pulling back (N-bar downward closes), green candle closes above SMA fast
+        buy_signal = False
+        if trend == 'bullish':
+            # Check for N-bar pullback: last N closes before current are strictly decreasing
+            if i >= pullback_window:
+                pullback_closes = [df.iloc[i-j]['Close'] for j in range(pullback_window, 0, -1)]
+                is_pullback = all(pullback_closes[j] > pullback_closes[j+1] for j in range(len(pullback_closes)-1))
+            else:
+                is_pullback = False
+            # Green candle closes above SMA fast, after pullback
+            if close > sma_fast and is_pullback and close > open_:
+                buy_signal = True
+            # 2. Alternative: price hits SMA slow (support)
+            if not buy_signal and abs(close - sma_slow) / sma_slow < 0.002:  # within 0.2% of SMA slow
+                buy_signal = True
+        # --- SELL ENTRY LOGIC ---
+        # 3. Bullish regime, price > SMA fast > SMA slow, RSI > rsi_overbought, red candle
+        sell_signal = False
+        if trend == 'bullish' and close > sma_fast > sma_slow and rsi is not None:
+            if rsi > rsi_overbought and close < open_:
+                sell_signal = True
+        # --- Assign signal ---
+        if buy_signal:
             signals.append('BUY')
-        # SELL: bearish, red candle, SMA44 between high/low
-        elif trend == 'bearish' and close < open_ and low <= sma44 <= high:
+        elif sell_signal:
             signals.append('SELL')
         else:
             signals.append(None)
-    df = df.copy()
     df['Signal'] = signals
     return df
