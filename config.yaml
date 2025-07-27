@@ -1,0 +1,42 @@
+# Configuration for ticker-rich pipeline
+
+tickers:
+  - "BPCL.NS"
+  - "WIPRO.NS"
+  - "TATASTEEL.NS"
+  - "ONGC.NS"
+  - "ITC.NS"
+  - "TATAMOTORS.NS"
+  - "HINDALCO.NS"
+  - "TATACONSUM.NS"
+period: "365d"           # Data fetch period (e.g., 180d, 1y)
+interval: "1h"           # Data fetch interval (e.g., 1h, 4h, 1d)
+resample_to: "4h"        # Resample to this interval (optional)
+
+indicators:
+  sma_fast: 44            # Fast SMA period
+  sma_slow: 200           # Slow SMA period
+  rsi_period: 14          # RSI period
+  atr_period: 14          # ATR period
+
+signals:
+  min_bars_since_crossover: 10  # Min bars since SMA crossover for trend confirmation
+  trend_slope_window: 3        # Bars to check for fast SMA slope (trend affirmation)
+
+backtest:
+  stop_loss_atr: 1      # Stop loss ATR multiplier
+  take_profit_atr: 2    # Take profit ATR multiplier
+  initial_capital: 200000 # Starting capital
+  trailing_atr_mode: fixed # fixed or dynamic (ATR at entry or at each bar)
+  ratcheting_stop: false   # true = trailing/ratcheting stop, false = static stop
+  capital_fraction_per_trade: 1.0
+  stop_target_strategy: all # Options: atr, hybrid, swing, all
+  # atr: ATR-based stop/target (with/without trailing)
+  # hybrid: No trailing until target/stop is reached, then target becomes stop and trailing begins
+  # swing: Use most recent swing high/low as stop
+  # all: Run all strategies and print summary for each
+
+plot: false                # Whether to plot the graph
+
+debug: false  # Set to true to print extra data info
+debug_trade: false
